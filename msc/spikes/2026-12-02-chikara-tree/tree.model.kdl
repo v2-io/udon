@@ -1,0 +1,53 @@
+// What an Udon text is read into. One model, as of 2026-12-02:
+//   - the structure of spec/alloy-def/core.md and root.md (2026-11-24), merged;
+//   - without the partial: every text is read into a root (Joseph, 2026-12-02);
+//   - with four kinds of value added at his request: nil, int, float, bool.
+// Structure only: nothing here is an Udon spelling. Throwaway notation (KDL 2.0),
+// read by lower_alloy.rb and lower_ocaml.rb in this directory.
+//
+//   type      values, compared by what they are. Built in: int, float, bool, string.
+//             A `type` line declares one more, opaque: only sameness is known of it.
+//   constant  one designated value of a declared type
+//   kind      things that have a place in the tree. `is` names the kind it is a case of.
+//   only-cases   nothing is of this kind except by being one of its cases
+//   alone     whether a thing of this kind can be at the top with nothing holding it:
+//             "never" (always held), "may", "always" (never held)
+//   carries   the one value a thing of this kind has
+//   has       a plain field; the count is {least,most}, N for any number
+//   holds     containment: what is listed is inside this thing
+//             by=…       under a key, at most one per key, in no order
+//             in-order   in order, any number
+//             each=…     a name for one of the things held, when more than one kind can be
+//   exactly-when   a kind a thing belongs to exactly when one of its fields has a given value
+//   gap       something known to be missing; carried into the output as a comment
+
+model "udon_core"
+
+type "Name" note="an «attribute-name»"
+type "Kind" note="an «element-kind»"
+constant "RootKind" of="Kind" note="the «element-kind» a root has"
+
+kind "Node" only-cases=#true
+kind "SimpleNode" is="Node" only-cases=#true alone="never" note="a «node» that holds only a value"
+kind "Text"  is="SimpleNode" carries="string" note="provisional; its content is left out"
+kind "Nil"   is="SimpleNode"
+kind "Int"   is="SimpleNode" carries="int"
+kind "Float" is="SimpleNode" carries="float"
+kind "Bool"  is="SimpleNode" carries="bool"
+kind "ComplexNode" is="Node" only-cases=#true note="a «node» that can have «attributes» and children" {
+  holds "attributes" "Attribute" by="Name"
+  holds "children" "Element" "SimpleNode" in-order=#true each="ChildNode"
+}
+kind "Element" is="ComplexNode" alone="may" {
+  has "kind" "Kind" count="{0,1}"
+}
+kind "Root" is="Element" alone="always" note="what a text is read into" {
+  exactly-when within="Element" field="kind" equals="RootKind"
+}
+kind "Attribute" is="ComplexNode" alone="never" note="its name is the name its parent holds it under"
+
+gap "how a root says which sort it is (a file, a partial, a logical one, a result): a trait, which is an attribute holding true"
+gap "what else a root carries about where its text came from"
+gap "whether nil, int, float and bool may be an element's children or only an attribute's"
+gap "the full definition of text"
+gap "any other kinds of simple node"
